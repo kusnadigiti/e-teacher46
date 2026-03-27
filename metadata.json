@@ -1,0 +1,5 @@
+{
+  "name": "e-teachers",
+  "description": "Aplikasi administrasi guru untuk mengelola data master, penilaian, dan laporan.",
+  "requestFramePermissions": []
+}
