@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Plus, Edit2, Trash2, Loader2, ShieldAlert, BookOpen } from 'lucide-react';
+import { Plus, Edit2, Trash2, Loader2, ShieldAlert, BookOpen, Search } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 interface Siswa {
@@ -50,6 +50,7 @@ export default function PenilaianTeori() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
   
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -200,8 +201,17 @@ export default function PenilaianTeori() {
     }
   };
 
-  const totalPages = Math.ceil(nilaiTeori.length / itemsPerPage);
-  const paginatedData = nilaiTeori.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const filteredData = nilaiTeori.filter(item => {
+    const searchLower = searchTerm.toLowerCase();
+    return (
+      item.siswa?.nama?.toLowerCase().includes(searchLower) ||
+      item.siswa?.nis?.toLowerCase().includes(searchLower) ||
+      item.mata_pelajaran?.nama_mapel?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const paginatedData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
   const currentPageIds = paginatedData.map(item => item.id);
   const isAllCurrentPageSelected = currentPageIds.length > 0 && currentPageIds.every(id => selectedIds.includes(id));
 
@@ -209,7 +219,7 @@ export default function PenilaianTeori() {
     if (currentPage > totalPages && totalPages > 0) {
       setCurrentPage(totalPages);
     }
-  }, [nilaiTeori.length, currentPage, totalPages]);
+  }, [filteredData.length, currentPage, totalPages]);
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
@@ -263,13 +273,30 @@ export default function PenilaianTeori() {
           <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight">Penilaian Teori</h1>
           <p className="text-sm text-slate-500 mt-1 font-medium">Kelola data nilai teori siswa</p>
         </div>
-        <button 
-          onClick={() => handleOpenModal()}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-600 text-white rounded-2xl hover:bg-primary-700 transition-all shadow-sm hover:shadow text-sm font-bold"
-        >
-          <Plus size={18} />
-          Tambah Nilai
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Search className="h-4 w-4 text-slate-400" />
+            </div>
+            <input
+              type="text"
+              placeholder="Cari siswa, NIS, atau mapel..."
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="pl-10 pr-4 py-2.5 w-full sm:w-64 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all text-sm font-medium text-slate-700"
+            />
+          </div>
+          <button 
+            onClick={() => handleOpenModal()}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-600 text-white rounded-2xl hover:bg-primary-700 transition-all shadow-sm hover:shadow text-sm font-bold"
+          >
+            <Plus size={18} />
+            Tambah Nilai
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -338,8 +365,10 @@ export default function PenilaianTeori() {
                     <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
                       <BookOpen className="text-slate-400" size={24} />
                     </div>
-                    <p className="text-slate-600 font-bold">Belum ada data nilai</p>
-                    <p className="text-slate-400 text-sm mt-1">Mulai tambahkan nilai teori siswa</p>
+                    <p className="text-slate-600 font-bold">
+                      {searchTerm ? 'Data tidak ditemukan' : 'Belum ada data nilai'}
+                    </p>
+                    {!searchTerm && <p className="text-slate-400 text-sm mt-1">Mulai tambahkan nilai teori siswa</p>}
                   </td>
                 </tr>
               ) : (
@@ -415,7 +444,7 @@ export default function PenilaianTeori() {
         {!loading && totalPages > 1 && (
           <div className="p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50/50">
             <span className="text-sm text-slate-500 font-medium">
-              Menampilkan {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, nilaiTeori.length)} dari {nilaiTeori.length} data
+              Menampilkan {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredData.length)} dari {filteredData.length} data
             </span>
             <div className="flex gap-1">
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
